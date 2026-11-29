@@ -373,7 +373,6 @@ public function exportPdf(Request $request)
     
     public function exportExcel(Request $request)
     {
-        // Implementasi export Excel jika diperlukan
-        // Bisa menggunakan library seperti Maatwebsite\Excel
+        return app(ImportExportController::class)->exportExcel($request);
     }
 }

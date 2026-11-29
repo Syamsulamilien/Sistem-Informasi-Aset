@@ -35,7 +35,17 @@ class ImportExportController extends Controller
         if ($request->filled('condition')) {
             $query->where('condition', $request->condition);
         }
-        
+
+        if ($request->filled('year')) {
+            $query->where('purchase_year', $request->year);
+        }
+
+        if ($request->filled('kategori')) {
+            $query->whereHas('assetType', function ($q) use ($request) {
+                $q->where('kategori', $request->kategori);
+            });
+        }
+
         return Excel::download(new AssetsExport($query), 'aset-' . date('Y-m-d') . '.xlsx');
     }
 

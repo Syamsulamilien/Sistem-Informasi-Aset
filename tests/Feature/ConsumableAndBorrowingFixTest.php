@@ -224,4 +224,36 @@ class ConsumableAndBorrowingFixTest extends TestCase
         $this->assertStringContainsString('Sindi Siswa', $html);
         $this->assertStringNotContainsString('Peminjam Lama', $html);
     }
+
+    public function test_excel_export_includes_sumber_dana_latest_borrower_and_filters(): void
+    {
+        $this->asset->update(['sumber_dana' => 'Dana BOS']);
+
+        Borrowing::create([
+            'asset_id' => $this->asset->id,
+            'user_id' => $this->student->id,
+            'borrow_date' => now()->toDateString(),
+            'expected_return_date' => now()->addDays(2)->toDateString(),
+            'status' => 'borrowed',
+        ]);
+
+        $export = new \App\Exports\AssetsExport(
+            Asset::query()->where('purchase_year', 2025)
+                ->whereHas('assetType', fn ($q) => $q->where('kategori', 'Asset TI'))
+        );
+
+        $rows = $export->collection();
+        $this->assertCount(1, $rows);
+
+        $mapped = $export->map($rows->first());
+        $this->assertContains('Dana BOS', $mapped);
+        $this->assertContains('Sindi Siswa', $mapped);
+        $this->assertContains('Dipinjam', $mapped);
+
+        $response = $this->actingAs($this->admin)->get(route('reports.excel', [
+            'kategori' => 'Asset TI',
+            'year' => 2025,
+        ]));
+        $response->assertOk();
+    }
 }
