@@ -42,7 +42,7 @@
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
                             <p class="mt-1 text-xs text-gray-500">
-                                ⚠️ Hanya huruf KAPITAL dan angkaa, tanpa spasi (max 10 karakter). Contoh: RTR, SWT, AP
+                                ⚠️ Hanya huruf KAPITAL dan angka, tanpa spasi (max 10 karakter). Contoh: RTR, SWT, AP
                             </p>
                         </div>
 

@@ -195,15 +195,25 @@ class ConsumableController extends Controller
             'quantity' => 'required|integer|min:1',
             'transaction_date' => 'required|date',
             'notes' => 'nullable|string',
+        ], [
+            'quantity.required' => 'Jumlah transaksi wajib diisi.',
+            'quantity.integer' => 'Jumlah transaksi harus berupa bilangan bulat.',
+            'quantity.min' => 'Jumlah transaksi minimal 1 dan tidak boleh bernilai negatif.',
+            'transaction_date.required' => 'Tanggal transaksi wajib diisi.',
         ]);
 
-        if ($validated['type'] == 'out' && $consumable->stock < $validated['quantity']) {
-            return back()->with('error', 'Stok tidak mencukupi untuk dikeluarkan. Stok saat ini: ' . $consumable->stock)->withInput();
-        }
+        $insufficientStock = null;
 
-        DB::transaction(function () use ($consumable, $validated) {
+        DB::transaction(function () use ($consumable, $validated, &$insufficientStock) {
+            $lockedConsumable = Consumable::whereKey($consumable->id)->lockForUpdate()->firstOrFail();
+
+            if ($validated['type'] === 'out' && $lockedConsumable->stock < $validated['quantity']) {
+                $insufficientStock = $lockedConsumable->stock;
+                return;
+            }
+
             ConsumableTransaction::create([
-                'consumable_id' => $consumable->id,
+                'consumable_id' => $lockedConsumable->id,
                 'user_id' => auth()->id(),
                 'type' => $validated['type'],
                 'quantity' => $validated['quantity'],
@@ -211,12 +221,20 @@ class ConsumableController extends Controller
                 'notes' => $validated['notes'],
             ]);
 
-            if ($validated['type'] == 'in') {
-                $consumable->increment('stock', $validated['quantity']);
+            if ($validated['type'] === 'in') {
+                $lockedConsumable->increment('stock', $validated['quantity']);
             } else {
-                $consumable->decrement('stock', $validated['quantity']);
+                $lockedConsumable->decrement('stock', $validated['quantity']);
             }
         });
+
+        if ($insufficientStock !== null) {
+            $message = 'Stok tidak mencukupi untuk dikeluarkan. Stok saat ini: ' . $insufficientStock . ' ' . $consumable->unit . '.';
+            return back()
+                ->with('error', $message)
+                ->withErrors(['quantity' => $message])
+                ->withInput();
+        }
 
         return redirect()->route('consumables.show', $consumable)->with('success', 'Transaksi stok berhasil dicatat!');
     }
@@ -264,18 +282,22 @@ class ConsumableController extends Controller
         }
 
         $consumable = $consumableRequest->consumable;
+        $insufficientStock = null;
 
-        if ($consumable->stock < $consumableRequest->quantity) {
-            return back()->with('error', "Gagal menyetujui: Stok barang saat ini ({$consumable->stock}) kurang dari jumlah pengajuan ({$consumableRequest->quantity})!");
-        }
+        DB::transaction(function () use ($consumableRequest, $consumable, $request, &$insufficientStock) {
+            $lockedConsumable = Consumable::whereKey($consumable->id)->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function () use ($consumableRequest, $consumable, $request) {
+            if ($lockedConsumable->stock < $consumableRequest->quantity) {
+                $insufficientStock = $lockedConsumable->stock;
+                return;
+            }
+
             // 1. Kurangi stok barang
-            $consumable->decrement('stock', $consumableRequest->quantity);
+            $lockedConsumable->decrement('stock', $consumableRequest->quantity);
 
             // 2. Catat transaksi pengeluaran stok
             ConsumableTransaction::create([
-                'consumable_id' => $consumable->id,
+                'consumable_id' => $lockedConsumable->id,
                 'user_id' => $consumableRequest->user_id,
                 'type' => 'out',
                 'quantity' => $consumableRequest->quantity,
@@ -291,6 +313,10 @@ class ConsumableController extends Controller
                 'approval_notes' => $request->input('notes'),
             ]);
         });
+
+        if ($insufficientStock !== null) {
+            return back()->with('error', "Gagal menyetujui: Stok barang saat ini ({$insufficientStock}) kurang dari jumlah pengajuan ({$consumableRequest->quantity})!");
+        }
 
         return back()->with('success', "Pengajuan '{$consumable->name}' berhasil disetujui (ACC) dan stok telah diperbarui.");
     }

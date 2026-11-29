@@ -45,14 +45,18 @@ class BorrowingController extends Controller
             }
         }
 
-        // 2. Search Filter (nama barang, kode aset, merk, peminjam)
+        // 2. Search Filter (nama barang/merek/model/jenis aset, kode aset, peminjam)
         if ($request->filled('search')) {
             $search = trim($request->search);
             $query->where(function ($q) use ($search) {
                 $q->whereHas('asset', function ($qa) use ($search) {
-                    $qa->where('name', 'like', "%{$search}%")
-                       ->orWhere('asset_code', 'like', "%{$search}%")
-                       ->orWhere('brand', 'like', "%{$search}%");
+                    $qa->where('asset_code', 'like', "%{$search}%")
+                       ->orWhere('brand', 'like', "%{$search}%")
+                       ->orWhere('model', 'like', "%{$search}%")
+                       ->orWhere('serial_number', 'like', "%{$search}%")
+                       ->orWhereHas('assetType', function ($qt) use ($search) {
+                           $qt->where('name', 'like', "%{$search}%");
+                       });
                 })->orWhereHas('user', function ($qu) use ($search) {
                     $qu->where('name', 'like', "%{$search}%")
                        ->orWhere('username', 'like', "%{$search}%");
@@ -164,7 +168,7 @@ class BorrowingController extends Controller
     {
         $this->authorize('view', $borrowing);
 
-        $borrowing->load(['asset.location', 'user', 'approver']);
+        $borrowing->load(['asset.location', 'asset.assetType', 'user', 'approver']);
         return view('borrowings.show', compact('borrowing'));
     }
 

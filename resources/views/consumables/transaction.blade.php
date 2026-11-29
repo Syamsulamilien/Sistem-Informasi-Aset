@@ -24,17 +24,39 @@
               class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
               x-data="{
                 type: @js(old('type', 'in')),
-                qty: @js((int) old('quantity', 1)),
-                stock: @js((int) $consumable->stock),
+                qty: @js(max(1, (int) old('quantity', 1))),
+                stock: @js(max(0, (int) $consumable->stock)),
                 submitting: false,
-                get amount() { return Number(this.qty) || 0 },
-                get result() { return this.amount < 1 ? this.stock : (this.type === 'in' ? this.stock + this.amount : this.stock - this.amount) },
+                get amount() {
+                    const parsed = parseInt(this.qty, 10);
+                    return Number.isNaN(parsed) ? 0 : parsed;
+                },
+                get result() {
+                    if (this.amount < 1) return this.stock;
+                    if (this.type === 'in') return this.stock + this.amount;
+                    return Math.max(0, this.stock - this.amount);
+                },
                 get tooMuch() { return this.type === 'out' && this.amount > this.stock },
-                get invalid() { return this.amount < 1 || this.tooMuch },
-                inc() { this.qty = this.amount + 1 },
-                dec() { if (this.amount > 1) this.qty = this.amount - 1 }
+                get outOfStock() { return this.type === 'out' && this.stock <= 0 },
+                get invalid() { return this.amount < 1 || this.tooMuch || this.outOfStock },
+                inc() {
+                    if (this.type === 'out' && this.amount >= this.stock) return;
+                    this.qty = Math.max(1, this.amount + 1);
+                },
+                dec() { if (this.amount > 1) this.qty = this.amount - 1 },
+                sanitizeQty() {
+                    if (this.qty === '' || this.qty === null) return;
+                    let cleaned = String(this.qty).replace(/[^0-9]/g, '');
+                    if (cleaned === '') {
+                        this.qty = '';
+                        return;
+                    }
+                    let num = parseInt(cleaned, 10);
+                    if (num < 1) num = 1;
+                    this.qty = num;
+                }
               }"
-              @submit="submitting = true">
+              @submit="if (invalid || submitting) { $event.preventDefault(); return; } submitting = true">
             @csrf
 
             {{-- Kolom kiri: ringkasan stok (menempel saat scroll) --}}
@@ -51,19 +73,22 @@
                 </div>
 
                 <div class="rounded-xl border p-6 transition-colors" aria-live="polite"
-                     :class="tooMuch ? 'border-red-200 bg-red-50' : (type === 'in' ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50')">
+                     :class="(tooMuch || outOfStock) ? 'border-red-200 bg-red-50' : (type === 'in' ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50')">
                     <p class="text-sm font-medium text-gray-700">Stok setelah transaksi</p>
                     <p class="mt-1 text-4xl font-bold tabular-nums"
-                       :class="tooMuch ? 'text-red-700' : (type === 'in' ? 'text-green-700' : 'text-red-700')">
+                       :class="(tooMuch || outOfStock) ? 'text-red-700' : (type === 'in' ? 'text-green-700' : 'text-amber-700')">
                         <span x-text="result"></span>
                         <span class="text-base font-medium">{{ $consumable->unit }}</span>
                     </p>
                     <p class="mt-2 text-sm text-gray-600">
-                        <span x-text="(type === 'in' ? '+' : '−') + amount"></span>
+                        <span x-text="(type === 'in' ? '+' : '−') + Math.max(0, amount)"></span>
                         {{ $consumable->unit }} dari stok saat ini
                     </p>
-                    <p x-show="tooMuch" x-cloak class="mt-3 text-sm font-medium text-red-700" role="alert">
-                        Jumlah melebihi stok yang tersedia.
+                    <p x-show="outOfStock" x-cloak class="mt-3 text-sm font-medium text-red-700" role="alert">
+                        Stok kosong, tidak dapat melakukan transaksi barang keluar.
+                    </p>
+                    <p x-show="tooMuch && !outOfStock" x-cloak class="mt-3 text-sm font-medium text-red-700" role="alert">
+                        Jumlah melebihi stok yang tersedia (maks. <span x-text="stock"></span> {{ $consumable->unit }}).
                     </p>
                 </div>
             </aside>
@@ -129,12 +154,14 @@
                                         class="w-12 flex items-center justify-center bg-gray-100 border-2 border-r-0 border-gray-200 rounded-l-xl text-gray-700 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path></svg>
                                 </button>
-                                <input type="number" name="quantity" id="quantity" min="1" inputmode="numeric"
+                                <input type="number" name="quantity" id="quantity" min="1" step="1" inputmode="numeric"
                                        x-model="qty" :max="type === 'out' ? stock : null"
+                                       @keydown="if (['-', '+', 'e', 'E', '.', ','].includes($event.key)) $event.preventDefault()"
+                                       @input="sanitizeQty()"
                                        class="block w-full min-w-0 px-3 py-3 text-center text-lg tabular-nums bg-gray-50 border-2 border-gray-200 focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 focus:bg-white transition-all text-gray-900"
-                                       :class="tooMuch ? 'border-red-400' : ''" required>
-                                <button type="button" @click="inc()" aria-label="Tambah jumlah"
-                                        class="w-12 flex items-center justify-center bg-gray-100 border-2 border-l-0 border-gray-200 text-gray-700 hover:bg-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                                       :class="(tooMuch || outOfStock) ? 'border-red-400' : ''" required>
+                                <button type="button" @click="inc()" :disabled="type === 'out' && amount >= stock" aria-label="Tambah jumlah"
+                                        class="w-12 flex items-center justify-center bg-gray-100 border-2 border-l-0 border-gray-200 text-gray-700 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                                 </button>
                                 <span class="px-4 flex items-center bg-gray-100 border-2 border-l-0 border-gray-200 rounded-r-xl text-sm text-gray-600">

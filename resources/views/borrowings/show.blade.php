@@ -106,7 +106,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                     <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
                         <span class="text-xs text-gray-500 block mb-1">Aset / Barang</span>
-                        <p class="font-semibold text-gray-900">{{ $borrowing->asset?->brand ?? 'Aset' }} - {{ $borrowing->asset?->model ?? '-' }}</p>
+                        <p class="font-semibold text-gray-900">{{ $borrowing->asset?->assetType?->name ?? 'Aset' }}</p>
+                        <p class="text-xs text-gray-600 mt-0.5">{{ $borrowing->asset?->brand ?? '-' }} - {{ $borrowing->asset?->model ?? '-' }}</p>
                         <p class="text-xs text-gray-500 font-mono mt-0.5">Kode: {{ $borrowing->asset?->asset_code ?? '-' }}</p>
                     </div>
 

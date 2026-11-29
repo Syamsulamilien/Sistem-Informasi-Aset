@@ -308,16 +308,38 @@
                 </div>
 
                 <!-- Sumber Dana -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Sumber Dana</label>
-                    <select name="sumber_dana" class="w-full px-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 {{ $errors->has('sumber_dana') ? 'border-red-500' : 'border-gray-300' }} border">
+                @php
+                    $sumberDanaOptions = ['Dana Sekolah', 'Dana BOS', 'Dana BOSDA', 'Yayasan'];
+                    $initialSumberDana = old('sumber_dana', '');
+                    $isCustomSumberDana = $initialSumberDana !== '' && !in_array($initialSumberDana, $sumberDanaOptions, true);
+                    $initialSelectSumberDana = $isCustomSumberDana ? 'Lainnya' : $initialSumberDana;
+                    $initialManualSumberDana = ($isCustomSumberDana && $initialSumberDana !== 'Lainnya') ? $initialSumberDana : '';
+                @endphp
+                <div x-data="{
+                    selected: @js($initialSelectSumberDana),
+                    customValue: @js($initialManualSumberDana),
+                    get finalValue() {
+                        if (this.selected !== 'Lainnya') return this.selected;
+                        const trimmed = (this.customValue || '').trim();
+                        return trimmed !== '' ? trimmed : 'Lainnya';
+                    }
+                }">
+                    <label for="sumber_dana_select" class="block text-sm font-medium text-gray-700 mb-2">Sumber Dana</label>
+                    <input type="hidden" name="sumber_dana" :value="finalValue">
+                    <select id="sumber_dana_select" x-model="selected" class="w-full px-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 {{ $errors->has('sumber_dana') ? 'border-red-500' : 'border-gray-300' }} border">
                         <option value="">Pilih Sumber Dana</option>
-                        <option value="Dana Sekolah" {{ old('sumber_dana') == 'Dana Sekolah' ? 'selected' : '' }}>Dana Sekolah</option>
-                        <option value="Dana BOS" {{ old('sumber_dana') == 'Dana BOS' ? 'selected' : '' }}>Dana BOS</option>
-                        <option value="Dana BOSDA" {{ old('sumber_dana') == 'Dana BOSDA' ? 'selected' : '' }}>Dana BOSDA</option>
-                        <option value="Yayasan" {{ old('sumber_dana') == 'Yayasan' ? 'selected' : '' }}>Yayasan</option>
-                        <option value="Lainnya" {{ old('sumber_dana') == 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
+                        <option value="Dana Sekolah">Dana Sekolah</option>
+                        <option value="Dana BOS">Dana BOS</option>
+                        <option value="Dana BOSDA">Dana BOSDA</option>
+                        <option value="Yayasan">Yayasan</option>
+                        <option value="Lainnya">Lainnya</option>
                     </select>
+                    <div x-show="selected === 'Lainnya'" x-cloak class="mt-2">
+                        <input type="text" x-model="customValue" maxlength="255"
+                               placeholder="Ketik sumber dana manual (opsional, kosongkan untuk tetap 'Lainnya')"
+                               class="w-full px-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 border {{ $errors->has('sumber_dana') ? 'border-red-500' : 'border-gray-300' }} text-sm">
+                        <p class="mt-1 text-xs text-gray-500">Isi manual jika ingin menuliskan sumber dana khusus, atau biarkan kosong untuk menyimpan sebagai <strong>Lainnya</strong>.</p>
+                    </div>
                     @error('sumber_dana')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
