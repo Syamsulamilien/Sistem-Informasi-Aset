@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Asset;
+use App\Models\Borrowing;
 use App\Models\Location;
 use App\Models\AssetType;
 use App\Models\MaintenanceRecord;
@@ -160,19 +161,37 @@ public function exportPdf(Request $request)
         'year' => $request->year ?: null,
     ];
 
-    // Ambil maintenance terbaru per asset
+    // Ambil maintenance terbaru & peminjaman terakhir per asset
     $assetIds = $assets->pluck('id')->toArray();
-    $maintenances = MaintenanceRecord::select('maintenance_records.*')
-        ->whereIn('asset_id', $assetIds)
-        ->whereIn('id', function($query) use ($assetIds) {
-            $query->select(DB::raw('MAX(id)'))
-                ->from('maintenance_records')
-                ->whereIn('asset_id', $assetIds)
-                ->groupBy('asset_id');
-        })
-        ->with('technician:id,name')
-        ->get()
-        ->keyBy('asset_id');
+    $maintenances = empty($assetIds)
+        ? collect()
+        : MaintenanceRecord::select('maintenance_records.*')
+            ->whereIn('asset_id', $assetIds)
+            ->whereIn('id', function($query) use ($assetIds) {
+                $query->select(DB::raw('MAX(id)'))
+                    ->from('maintenance_records')
+                    ->whereIn('asset_id', $assetIds)
+                    ->groupBy('asset_id');
+            })
+            ->with('technician:id,name')
+            ->get()
+            ->keyBy('asset_id');
+
+    $latestBorrowings = empty($assetIds)
+        ? collect()
+        : Borrowing::select('borrowings.*')
+            ->whereIn('asset_id', $assetIds)
+            ->whereIn('status', ['borrowed', 'returned'])
+            ->whereIn('id', function($query) use ($assetIds) {
+                $query->select(DB::raw('MAX(id)'))
+                    ->from('borrowings')
+                    ->whereIn('asset_id', $assetIds)
+                    ->whereIn('status', ['borrowed', 'returned'])
+                    ->groupBy('asset_id');
+            })
+            ->with('user:id,name,role,class_name')
+            ->get()
+            ->keyBy('asset_id');
 
     // Statistik
     $statistics = [
@@ -196,7 +215,7 @@ public function exportPdf(Request $request)
     ];
 
     try {
-        $pdf = Pdf::loadView('reports.pdf', compact('assets', 'statistics', 'maintenances', 'appliedFilters'))
+        $pdf = Pdf::loadView('reports.pdf', compact('assets', 'statistics', 'maintenances', 'latestBorrowings', 'appliedFilters'))
             ->setPaper('a4', 'landscape')
             ->setOption('isHtml5ParserEnabled', true)
             ->setOption('isRemoteEnabled', false);
@@ -283,17 +302,35 @@ public function exportPdf(Request $request)
     ];
 
     $assetIds = $assets->pluck('id')->toArray();
-    $maintenances = MaintenanceRecord::select('maintenance_records.*')
-        ->whereIn('asset_id', $assetIds)
-        ->whereIn('id', function($query) use ($assetIds) {
-            $query->select(DB::raw('MAX(id)'))
-                ->from('maintenance_records')
-                ->whereIn('asset_id', $assetIds)
-                ->groupBy('asset_id');
-        })
-        ->with('technician:id,name')
-        ->get()
-        ->keyBy('asset_id');
+    $maintenances = empty($assetIds)
+        ? collect()
+        : MaintenanceRecord::select('maintenance_records.*')
+            ->whereIn('asset_id', $assetIds)
+            ->whereIn('id', function($query) use ($assetIds) {
+                $query->select(DB::raw('MAX(id)'))
+                    ->from('maintenance_records')
+                    ->whereIn('asset_id', $assetIds)
+                    ->groupBy('asset_id');
+            })
+            ->with('technician:id,name')
+            ->get()
+            ->keyBy('asset_id');
+
+    $latestBorrowings = empty($assetIds)
+        ? collect()
+        : Borrowing::select('borrowings.*')
+            ->whereIn('asset_id', $assetIds)
+            ->whereIn('status', ['borrowed', 'returned'])
+            ->whereIn('id', function($query) use ($assetIds) {
+                $query->select(DB::raw('MAX(id)'))
+                    ->from('borrowings')
+                    ->whereIn('asset_id', $assetIds)
+                    ->whereIn('status', ['borrowed', 'returned'])
+                    ->groupBy('asset_id');
+            })
+            ->with('user:id,name,role,class_name')
+            ->get()
+            ->keyBy('asset_id');
 
     $statistics = [
         'total_assets' => $assets->count(),
@@ -316,7 +353,7 @@ public function exportPdf(Request $request)
     ];
 
     try {
-        $pdf = Pdf::loadView('reports.pdf', compact('assets', 'statistics', 'maintenances', 'appliedFilters'))
+        $pdf = Pdf::loadView('reports.pdf', compact('assets', 'statistics', 'maintenances', 'latestBorrowings', 'appliedFilters'))
             ->setPaper('a4', 'landscape')
             ->setOption('isHtml5ParserEnabled', true)
             ->setOption('isRemoteEnabled', false);

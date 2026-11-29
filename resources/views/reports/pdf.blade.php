@@ -178,17 +178,19 @@
         <thead>
             <tr>
                 <th style="width: 3%;">No</th>
-                <th style="width: 10%;">Kode Aset</th>
-                <th style="width: 8%;">Jenis</th>
-                <th style="width: 12%;">Merek/Model</th>
-                <th style="width: 9%;">Lokasi</th>
-                <th style="width: 6%;">Status</th>
-                <th style="width: 5%;">Tahun</th>
-                <th style="width: 8%;">Intensitas</th>
-                <th style="width: 8%;">Masa Pakai</th>
-                <th style="width: 9%;">Penanggung Jawab</th>
-                <th style="width: 10%;">Harga (Rp)</th>
-                <th style="width: 12%;">Maintenance</th>
+                <th style="width: 8%;">Kode Aset</th>
+                <th style="width: 7%;">Jenis</th>
+                <th style="width: 9%;">Merek/Model</th>
+                <th style="width: 8%;">Lokasi</th>
+                <th style="width: 7%;">Sumber Dana</th>
+                <th style="width: 5%;">Status</th>
+                <th style="width: 4%;">Tahun</th>
+                <th style="width: 6%;">Intensitas</th>
+                <th style="width: 6%;">Masa Pakai</th>
+                <th style="width: 8%;">Penanggung Jawab</th>
+                <th style="width: 10%;">Peminjam Terakhir</th>
+                <th style="width: 9%;">Harga (Rp)</th>
+                <th style="width: 10%;">Maintenance</th>
             </tr>
         </thead>
         <tbody>
@@ -199,6 +201,7 @@
                 @php
                     // ✅ OPTIMIZED: Langsung ambil dari collection yang sudah di-index
                     $latestMaintenance = $maintenances[$asset->id] ?? null;
+                    $latestBorrowing = $latestBorrowings[$asset->id] ?? null;
                 @endphp
                 <tr>
                     <td>{{ $index + 1 }}</td>
@@ -206,6 +209,13 @@
                     <td>{{ $asset->assetType->name ?? '-' }}</td>
                     <td style="font-size: 7px;">{{ $asset->brand }} {{ $asset->model }}</td>
                     <td>{{ $asset->location->name ?? '-' }}</td>
+                    <td style="font-size: 7px;">
+                        @if($asset->sumber_dana)
+                            {{ $asset->sumber_dana }}
+                        @else
+                            <span style="color: #999;">-</span>
+                        @endif
+                    </td>
                     <td>
                         <span class="badge {{ $asset->status == 'Aktif' ? 'badge-aktif' : 'badge-nonaktif' }}">
                             {{ $asset->status }}
@@ -239,6 +249,22 @@
                             <span style="color: #999;">-</span>
                         @endif
                     </td>
+                    <td class="maintenance-info">
+                        @if($latestBorrowing && $latestBorrowing->user)
+                            <strong>{{ $latestBorrowing->user->name }}</strong>
+                            @if($latestBorrowing->borrow_date)
+                                <br><small style="color: #666; font-size: 6px;">{{ $latestBorrowing->borrow_date->format('d M Y') }}</small>
+                            @endif
+                            <br>
+                            @if($latestBorrowing->status === 'borrowed')
+                                <span class="maintenance-badge" style="background-color: #dbeafe; color: #1e40af;">Dipinjam</span>
+                            @elseif($latestBorrowing->status === 'returned')
+                                <span class="maintenance-badge" style="background-color: #d4edda; color: #155724;">Dikembalikan</span>
+                            @endif
+                        @else
+                            <span style="color: #999;">-</span>
+                        @endif
+                    </td>
                     <td>Rp {{ number_format($asset->price ?? 0, 0, ',', '.') }}</td>
                     <td class="maintenance-info">
                         @if($latestMaintenance)
@@ -267,11 +293,11 @@
                 @endphp
             @empty
                 <tr>
-                    <td colspan="12" style="text-align: center;">Tidak ada data</td>
+                    <td colspan="14" style="text-align: center;">Tidak ada data</td>
                 </tr>
             @endforelse
             <tr class="total">
-                <td colspan="10" style="text-align: right;"><strong>Total Harga:</strong></td>
+                <td colspan="12" style="text-align: right;"><strong>Total Harga:</strong></td>
                 <td colspan="2"><strong>Rp {{ number_format($totalHarga, 0, ',', '.') }}</strong></td>
             </tr>
         </tbody>

@@ -149,4 +149,79 @@ class ConsumableAndBorrowingFixTest extends TestCase
         $response->assertSee('Proyektor');
         $response->assertSee('PRJ-2026-0001');
     }
+
+    public function test_pdf_report_shows_sumber_dana_and_only_latest_borrower(): void
+    {
+        $this->asset->update(['sumber_dana' => 'Hibah Komite']);
+
+        $firstBorrower = User::create([
+            'name' => 'Peminjam Lama',
+            'username' => 'peminjamlama',
+            'email' => 'lama@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'guru',
+            'gender' => 'Laki-laki',
+        ]);
+
+        // Peminjaman pertama (lama)
+        Borrowing::create([
+            'asset_id' => $this->asset->id,
+            'user_id' => $firstBorrower->id,
+            'borrow_date' => now()->subDays(10)->toDateString(),
+            'expected_return_date' => now()->subDays(8)->toDateString(),
+            'actual_return_date' => now()->subDays(8)->toDateString(),
+            'status' => 'returned',
+        ]);
+
+        // Peminjaman terakhir (harus tampil)
+        Borrowing::create([
+            'asset_id' => $this->asset->id,
+            'user_id' => $this->student->id,
+            'borrow_date' => now()->subDays(1)->toDateString(),
+            'expected_return_date' => now()->addDays(1)->toDateString(),
+            'status' => 'borrowed',
+        ]);
+
+        // Pengajuan ditolak setelahnya (tidak boleh menimpa peminjam terakhir)
+        Borrowing::create([
+            'asset_id' => $this->asset->id,
+            'user_id' => $firstBorrower->id,
+            'borrow_date' => now()->toDateString(),
+            'expected_return_date' => now()->addDays(2)->toDateString(),
+            'status' => 'rejected',
+        ]);
+
+        $assets = Asset::with(['location', 'assetType'])->get();
+        $latestBorrowings = Borrowing::whereIn('status', ['borrowed', 'returned'])
+            ->whereIn('id', function ($sub) {
+                $sub->selectRaw('MAX(id)')
+                    ->from('borrowings')
+                    ->whereIn('status', ['borrowed', 'returned'])
+                    ->groupBy('asset_id');
+            })
+            ->with('user')
+            ->get()
+            ->keyBy('asset_id');
+
+        $html = view('reports.pdf', [
+            'assets' => $assets,
+            'statistics' => [
+                'total_assets' => $assets->count(),
+                'active_count' => $assets->count(),
+                'inactive_count' => 0,
+                'total_value' => $assets->sum('price'),
+                'by_location' => [],
+                'by_type' => [],
+            ],
+            'maintenances' => collect(),
+            'latestBorrowings' => $latestBorrowings,
+            'appliedFilters' => [],
+        ])->render();
+
+        $this->assertStringContainsString('Sumber Dana', $html);
+        $this->assertStringContainsString('Hibah Komite', $html);
+        $this->assertStringContainsString('Peminjam Terakhir', $html);
+        $this->assertStringContainsString('Sindi Siswa', $html);
+        $this->assertStringNotContainsString('Peminjam Lama', $html);
+    }
 }
