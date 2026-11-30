@@ -304,7 +304,7 @@
                                         class="w-2/3 px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors {{ $errors->has('masa_pemakaian') ? 'border-red-500' : 'border-gray-300' }}">
 
                                     <select name="masa_pemakaian_satuan"
-                                        class="w-1/3 px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors {{ $errors->has('masa_pemakaian_satuan') ? 'border-red-500' : 'border-gray-300' }}">
+                                        class="w-1/3 pl-4 pr-10 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors {{ $errors->has('masa_pemakaian_satuan') ? 'border-red-500' : 'border-gray-300' }}">
                                         <option value="Bulan" {{ old('masa_pemakaian_satuan', $asset->masa_pemakaian_satuan ?? 'Bulan') == 'Bulan' ? 'selected' : '' }}>Bulan</option>
                                         <option value="Tahun" {{ old('masa_pemakaian_satuan', $asset->masa_pemakaian_satuan ?? 'Bulan') == 'Tahun' ? 'selected' : '' }}>Tahun</option>
                                     </select>

@@ -450,7 +450,7 @@
                             placeholder="0" min="0" step="1"
                             class="w-full px-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 {{ $errors->has('masa_pemakaian') ? 'border-red-500' : 'border-gray-300' }} border">
                         <select name="masa_pemakaian_satuan"
-                            class="px-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 border-gray-300 border">
+                            class="pl-4 pr-10 py-2 min-w-[7rem] flex-shrink-0 rounded-lg focus:ring-2 focus:ring-blue-500 border-gray-300 border">
                             <option value="Bulan" {{ old('masa_pemakaian_satuan', 'Bulan') == 'Bulan' ? 'selected' : '' }}>Bulan</option>
                             <option value="Tahun" {{ old('masa_pemakaian_satuan') == 'Tahun' ? 'selected' : '' }}>Tahun</option>
                         </select>

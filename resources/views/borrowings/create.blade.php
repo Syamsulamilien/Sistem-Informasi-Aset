@@ -1,4 +1,4 @@
-<x-app-layout :title="'Catat Peminjaman Aset'">
+<x-app-layout :title="'Ajukan Peminjaman Aset'">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <!-- Header Halaman -->
         <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -11,8 +11,8 @@
                     </svg>
                 </a>
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">Catat Peminjaman Aset</h1>
-                    <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Lengkapi data untuk mencatat aset yang sedang dipinjam</p>
+                    <h1 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">Ajukan Peminjaman Aset</h1>
+                    <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Lengkapi data untuk mengajukan peminjaman aset</p>
                 </div>
             </div>
         </div>
