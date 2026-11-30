@@ -19,11 +19,8 @@ class BorrowingController extends Controller
         $user = auth()->user();
 
         // 1. Role Scoping
-        if ($user->isUser() && !$user->isPimpinan()) {
-            // Siswa, Guru, Karyawan hanya melihat data peminjaman miliknya sendiri
-            $query->where('user_id', $user->id);
-        } elseif ($user->isPimpinan()) {
-            // Pimpinan & Waka dapat memantau seluruh peminjaman sekolah
+        if ($user->isSuperAdmin()) {
+            // Super Admin dapat melihat seluruh data peminjaman
         } elseif ($user->role === 'admin') {
             if ($user->location_id) {
                 // Admin Lab khusus: hanya melihat peminjaman barang ruangannya
@@ -43,6 +40,9 @@ class BorrowingController extends Controller
                       ->orWhereNotIn('location_id', $dedicatedLocationIds);
                 });
             }
+        } else {
+            // Waka, Pimpinan, Siswa, Guru, Karyawan, dan role non-admin lainnya hanya melihat riwayat miliknya sendiri
+            $query->where('user_id', $user->id);
         }
 
         // 2. Search Filter (nama barang/merek/model/jenis aset, kode aset, peminjam)
@@ -119,9 +119,11 @@ class BorrowingController extends Controller
             'asset_id' => 'required|exists:assets,id',
             'borrow_date' => 'required|date',
             'expected_return_date' => 'required|date|after_or_equal:borrow_date',
-            'notes' => 'nullable|string',
+            'notes' => 'required|string|max:1000',
             'borrow_photo' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
             'borrow_photo_base64' => 'nullable|string',
+        ], [
+            'notes.required' => 'Catatan / keperluan peminjaman wajib diisi.',
         ]);
 
         // Cegah barang yang sedang dipinjam atau sedang menunggu ACC (pending) untuk dipinjam kembali
@@ -138,9 +140,9 @@ class BorrowingController extends Controller
         $user = auth()->user();
         $validated['user_id'] = $user->id;
 
-        // User biasa (siswa/guru/karyawan) memerlukan ACC / persetujuan dari admin terkait
-        $isRegularUser = $user->isUser() && !$user->isPimpinan();
-        if ($isRegularUser) {
+        // Hanya Admin / Super Admin yang dapat langsung mencatat status 'borrowed'.
+        // Role lainnya (termasuk Waka, Pimpinan, Guru, Siswa, Karyawan) wajib menunggu persetujuan (ACC) Admin.
+        if (!$user->isAdmin()) {
             $validated['status'] = 'pending';
             $validated['approved_by'] = null;
             $validated['approval_date'] = null;

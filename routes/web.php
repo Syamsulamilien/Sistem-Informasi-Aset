@@ -94,7 +94,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // 3B. BARANG HABIS PAKAI (SEMUA ROLE TERAUTENTIKASI: SISWA, GURU, WAKA, PIMPINAN, ADMIN)
     // ------------------------------------------
     Route::get('/consumables', [ConsumableController::class, 'index'])->name('consumables.index');
+    Route::get('/consumables/request', [ConsumableController::class, 'createRequest'])->name('consumables.request.form');
+    Route::post('/consumables/request', [ConsumableController::class, 'storeRequestFromForm'])->name('consumables.request.submit');
     Route::get('/consumables/{consumable}', [ConsumableController::class, 'show'])->name('consumables.show')->whereNumber('consumable');
+    Route::get('/consumables/{consumable}/request', [ConsumableController::class, 'createRequest'])->name('consumables.request.create')->whereNumber('consumable');
     Route::post('/consumables/{consumable}/request', [ConsumableController::class, 'storeRequest'])->name('consumables.request.store')->whereNumber('consumable');
 
     // Peminjaman: Read-only & Direct Return dapat diakses semua role terautentikasi (termasuk Pimpinan & Siswa/Guru)

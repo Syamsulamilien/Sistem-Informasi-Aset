@@ -14,13 +14,7 @@ class BorrowingPolicy
 
     public function view(User $user, Borrowing $borrowing): bool
     {
-        // Siswa/Guru/Karyawan hanya bisa melihat data peminjaman miliknya sendiri
-        if ($user->isUser() && !$user->isPimpinan()) {
-            return $borrowing->user_id === $user->id;
-        }
-
-        // Pimpinan / Waka bisa melihat semua data peminjaman untuk monitoring
-        if ($user->isPimpinan()) {
+        if ($user->isSuperAdmin()) {
             return true;
         }
 
@@ -29,7 +23,8 @@ class BorrowingPolicy
             return $user->managesLocation($borrowing->asset?->location_id);
         }
 
-        return true;
+        // Waka, Pimpinan, Siswa, Guru, Karyawan, dll. hanya bisa melihat data peminjaman miliknya sendiri
+        return $borrowing->user_id === $user->id;
     }
 
     public function create(User $user): bool

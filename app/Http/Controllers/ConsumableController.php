@@ -240,6 +240,39 @@ class ConsumableController extends Controller
     }
 
     /**
+     * Halaman Form Pengajuan Permintaan Barang Habis Pakai (dengan dropdown pilih barang)
+     */
+    public function createRequest(Request $request, ?Consumable $consumable = null)
+    {
+        $consumables = Consumable::with('location')
+            ->where('stock', '>', 0)
+            ->orderBy('name')
+            ->get();
+
+        $selectedConsumableId = old('consumable_id')
+            ?? ($consumable && $consumable->stock > 0 ? $consumable->id : null)
+            ?? $request->query('consumable_id');
+
+        return view('consumables.request', compact('consumables', 'selectedConsumableId'));
+    }
+
+    /**
+     * Simpan Pengajuan Permintaan Barang Habis Pakai dari form dropdown
+     */
+    public function storeRequestFromForm(Request $request)
+    {
+        $request->validate([
+            'consumable_id' => 'required|exists:consumables,id',
+        ], [
+            'consumable_id.required' => 'Barang habis pakai wajib dipilih.',
+            'consumable_id.exists' => 'Barang yang dipilih tidak ditemukan.',
+        ]);
+
+        $consumable = Consumable::findOrFail($request->consumable_id);
+        return $this->storeRequest($request, $consumable);
+    }
+
+    /**
      * Pengajuan Permintaan Barang Habis Pakai oleh User / Waka / Siswa / Guru
      */
     public function storeRequest(Request $request, Consumable $consumable)
@@ -247,15 +280,19 @@ class ConsumableController extends Controller
         $validated = $request->validate([
             'quantity' => 'required|integer|min:1',
             'request_date' => 'required|date',
-            'notes' => 'nullable|string|max:500',
+            'notes' => 'required|string|max:500',
         ], [
             'quantity.required' => 'Jumlah barang wajib diisi.',
             'quantity.min' => 'Jumlah barang minimal 1.',
             'request_date.required' => 'Tanggal pengajuan wajib diisi.',
+            'notes.required' => 'Keperluan / keterangan wajib diisi.',
         ]);
 
         if ($consumable->stock < $validated['quantity']) {
-            return back()->with('error', "Stok barang ini tidak mencukupi (Tersedia: {$consumable->stock} {$consumable->unit}).")->withInput();
+            return back()
+                ->with('error', "Stok barang ini tidak mencukupi (Tersedia: {$consumable->stock} {$consumable->unit}).")
+                ->withErrors(['quantity' => "Jumlah melebihi stok tersedia ({$consumable->stock} {$consumable->unit})."])
+                ->withInput();
         }
 
         ConsumableRequest::create([
@@ -267,7 +304,7 @@ class ConsumableController extends Controller
             'status' => 'pending',
         ]);
 
-        return back()->with('success', "Pengajuan permintaan barang '{$consumable->name}' sebanyak {$validated['quantity']} {$consumable->unit} berhasil diajukan! Menunggu persetujuan pengelola.");
+        return redirect()->route('consumables.index')->with('success', "Pengajuan permintaan barang '{$consumable->name}' sebanyak {$validated['quantity']} {$consumable->unit} berhasil diajukan! Menunggu persetujuan pengelola.");
     }
 
     /**

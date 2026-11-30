@@ -256,4 +256,108 @@ class ConsumableAndBorrowingFixTest extends TestCase
         ]));
         $response->assertOk();
     }
+
+    public function test_waka_borrowing_requires_admin_approval_and_only_sees_own_history(): void
+    {
+        $waka = User::create([
+            'name' => 'Waka Kurikulum',
+            'username' => 'waka1',
+            'email' => 'waka1@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'waka',
+            'gender' => 'Laki-laki',
+        ]);
+
+        $superAdmin = User::create([
+            'name' => 'Super Admin',
+            'username' => 'superadmin1',
+            'email' => 'superadmin1@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'super_admin',
+            'gender' => 'Laki-laki',
+        ]);
+
+        // Peminjaman milik siswa lain (tidak boleh terlihat oleh waka)
+        $otherBorrowing = Borrowing::create([
+            'asset_id' => $this->asset->id,
+            'user_id' => $this->student->id,
+            'borrow_date' => now()->subDays(3)->toDateString(),
+            'expected_return_date' => now()->subDay()->toDateString(),
+            'actual_return_date' => now()->subDay()->toDateString(),
+            'status' => 'returned',
+            'notes' => 'Dipinjam siswa',
+        ]);
+
+        // 1. Keterangan wajib saat mengajukan peminjaman
+        $resMissingNotes = $this->actingAs($waka)->post(route('borrowings.store'), [
+            'asset_id' => $this->asset->id,
+            'borrow_date' => now()->toDateString(),
+            'expected_return_date' => now()->addDay()->toDateString(),
+        ]);
+        $resMissingNotes->assertSessionHasErrors('notes');
+
+        // 2. Pengajuan oleh Waka wajib berstatus pending (menunggu ACC admin), tidak langsung borrowed
+        $resValid = $this->actingAs($waka)->post(route('borrowings.store'), [
+            'asset_id' => $this->asset->id,
+            'borrow_date' => now()->toDateString(),
+            'expected_return_date' => now()->addDay()->toDateString(),
+            'notes' => 'Rapat evaluasi kurikulum',
+        ]);
+        $resValid->assertRedirect(route('borrowings.index'));
+
+        $wakaBorrowing = Borrowing::where('user_id', $waka->id)->latest('id')->first();
+        $this->assertNotNull($wakaBorrowing);
+        $this->assertEquals('pending', $wakaBorrowing->status);
+        $this->assertNull($wakaBorrowing->approved_by);
+
+        // 3. Waka hanya melihat riwayat peminjamannya sendiri, bukan milik siswa lain
+        $wakaIndex = $this->actingAs($waka)->get(route('borrowings.index'));
+        $wakaIndex->assertOk();
+        $wakaIndex->assertSee('Waka Kurikulum');
+        $wakaIndex->assertDontSee('Sindi Siswa');
+
+        // 4. Super Admin melihat semua riwayat peminjaman
+        $superAdminIndex = $this->actingAs($superAdmin)->get(route('borrowings.index'));
+        $superAdminIndex->assertOk();
+        $superAdminIndex->assertSee('Waka Kurikulum');
+        $superAdminIndex->assertSee('Sindi Siswa');
+
+        // 5. Waka tidak bisa mengakses detail peminjaman orang lain
+        $this->actingAs($waka)->get(route('borrowings.show', $otherBorrowing))
+            ->assertRedirect(route('dashboard'));
+    }
+
+    public function test_consumable_request_page_renders_and_requires_notes(): void
+    {
+        // Halaman form pengajuan via tombol utama dengan dropdown pilih barang
+        $formResponse = $this->actingAs($this->student)->get(route('consumables.request.form'));
+        $formResponse->assertOk();
+        $formResponse->assertSee('Ajukan Permintaan Barang');
+        $formResponse->assertSee('Pilih Barang Habis Pakai');
+        $formResponse->assertSee('Kertas HVS A4');
+
+        // Halaman form dengan barang yang sudah dipilih langsung dari baris tabel
+        $pageResponse = $this->actingAs($this->student)->get(route('consumables.request.create', $this->consumable));
+        $pageResponse->assertOk();
+        $pageResponse->assertSee('Ajukan Permintaan Barang');
+        $pageResponse->assertSee('Kertas HVS A4');
+
+        // Keterangan wajib diisi
+        $missingNotes = $this->actingAs($this->student)->post(route('consumables.request.submit'), [
+            'consumable_id' => $this->consumable->id,
+            'quantity' => 1,
+            'request_date' => now()->toDateString(),
+        ]);
+        $missingNotes->assertSessionHasErrors('notes');
+
+        // Pengajuan valid via dropdown berhasil
+        $validReq = $this->actingAs($this->student)->post(route('consumables.request.submit'), [
+            'consumable_id' => $this->consumable->id,
+            'quantity' => 2,
+            'request_date' => now()->toDateString(),
+            'notes' => 'Keperluan cetak modul praktikum',
+        ]);
+        $validReq->assertRedirect(route('consumables.index'));
+        $validReq->assertSessionHas('success');
+    }
 }

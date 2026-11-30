@@ -14,9 +14,15 @@
                 </p>
             </div>
             
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('consumables.request.form') }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all active:scale-[0.98]">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Ajukan Permintaan
+                </a>
                 @if(Auth::user()->isAdmin() || Auth::user()->isLaboran() || Auth::user()->isSuperAdmin())
-                    <a href="{{ route('consumables.create') }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all active:scale-[0.98]">
+                    <a href="{{ route('consumables.create') }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all active:scale-[0.98]">
                         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                         </svg>
@@ -222,20 +228,6 @@
                                 <!-- Aksi -->
                                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
                                     <div class="flex items-center justify-end gap-1.5">
-                                        <!-- Tombol Ajukan Barang untuk Semua Pengguna (Siswa, Guru, Waka, dll) -->
-                                        @if($consumable->stock > 0)
-                                            <button type="button" onclick="openRequestConsumableModal({{ $consumable->id }}, '{{ addslashes($consumable->name) }}', {{ $consumable->stock }}, '{{ $consumable->unit }}', '{{ addslashes($consumable->location->name ?? 'Aset Umum') }}')" class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-sm transition-all active:scale-95" title="Ajukan Permintaan Barang Ini">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                                                </svg>
-                                                <span>Ajukan</span>
-                                            </button>
-                                        @else
-                                            <span class="px-2.5 py-1 text-[11px] font-semibold text-gray-400 bg-gray-100 rounded-lg cursor-not-allowed">
-                                                Stok Habis
-                                            </span>
-                                        @endif
-
                                         <!-- Detail Link -->
                                         <a href="{{ route('consumables.show', $consumable) }}" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors">
                                             Detail
@@ -307,11 +299,6 @@
                         </div>
 
                         <div class="flex items-center gap-2 pt-2 border-t border-gray-100">
-                            @if($consumable->stock > 0)
-                                <button type="button" onclick="openRequestConsumableModal({{ $consumable->id }}, '{{ addslashes($consumable->name) }}', {{ $consumable->stock }}, '{{ $consumable->unit }}', '{{ addslashes($consumable->location->name ?? 'Aset Umum') }}')" class="flex-1 py-2 px-3 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm text-center transition-all active:scale-95">
-                                    Ajukan
-                                </button>
-                            @endif
                             <a href="{{ route('consumables.show', $consumable) }}" class="flex-1 py-2 px-3 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl text-center transition-colors">
                                 Detail
                             </a>
@@ -400,83 +387,7 @@
     </div>
 
     <!-- ============================================================== -->
-    <!-- MODAL 1: FORM AJUKAN PERMINTAAN BARANG HABIS PAKAI             -->
-    <!-- ============================================================== -->
-    <div id="requestConsumableModal" onclick="if(event.target === this) closeRequestConsumableModal()" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center transition-all">
-        <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col">
-            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-blue-50/80">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-bold text-gray-900">Ajukan Permintaan Barang</h3>
-                        <p class="text-xs text-gray-500">Ajukan kebutuhan barang ke admin ruangan</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeRequestConsumableModal()" class="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
-                </button>
-            </div>
-
-            <form id="requestConsumableForm" method="POST" action="" class="p-6 space-y-4">
-                @csrf
-
-                <!-- Detail Barang -->
-                <div class="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl text-xs space-y-1">
-                    <div class="flex justify-between">
-                        <span class="text-gray-500">Barang:</span>
-                        <span class="font-bold text-gray-900" id="reqModalItemName">-</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-gray-500">Lokasi / Pengelola:</span>
-                        <span class="font-semibold text-gray-800" id="reqModalLocation">-</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-gray-500">Stok Tersedia:</span>
-                        <span class="font-bold text-emerald-600" id="reqModalStock">-</span>
-                    </div>
-                </div>
-
-                <!-- Input Jumlah -->
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Jumlah Yang Diajukan <span class="text-rose-500">*</span></label>
-                    <div class="relative">
-                        <input type="number" name="quantity" id="reqModalQuantity" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-semibold">
-                        <span class="absolute right-3.5 top-2.5 text-xs font-semibold text-gray-500" id="reqModalUnit">pcs</span>
-                    </div>
-                </div>
-
-                <!-- Input Tanggal -->
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Tanggal Permintaan <span class="text-rose-500">*</span></label>
-                    <input type="date" name="request_date" value="{{ date('Y-m-d') }}" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
-                </div>
-
-                <!-- Input Keperluan / Catatan -->
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Keperluan / Keterangan (Opsional)</label>
-                    <textarea name="notes" rows="2" placeholder="Contoh: Praktikum Farmakologi kelas XI atau kegiatan ekstrakurikuler." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"></textarea>
-                </div>
-
-                <div class="pt-3 flex items-center justify-end gap-3 border-t border-gray-100">
-                    <button type="button" onclick="closeRequestConsumableModal()" class="px-4 py-2.5 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-semibold">
-                        Batal
-                    </button>
-                    <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-md shadow-blue-500/20">
-                        Kirim Pengajuan
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ============================================================== -->
-    <!-- MODAL 2: TOLAK PENGAJUAN BARANG HABIS PAKAI                     -->
+    <!-- MODAL: TOLAK PENGAJUAN BARANG HABIS PAKAI                      -->
     <!-- ============================================================== -->
     <div id="rejectConsumableModal" onclick="if(event.target === this) closeRejectConsumableModal()" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center transition-all">
         <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col">
@@ -530,27 +441,6 @@
     </form>
 
     <script>
-        function openRequestConsumableModal(consumableId, itemName, stock, unit, locationName) {
-            const form = document.getElementById('requestConsumableForm');
-            form.action = `/consumables/${consumableId}/request`;
-            document.getElementById('reqModalItemName').innerText = itemName;
-            document.getElementById('reqModalLocation').innerText = locationName;
-            document.getElementById('reqModalStock').innerText = `${stock} ${unit}`;
-            document.getElementById('reqModalUnit').innerText = unit;
-
-            const qtyInput = document.getElementById('reqModalQuantity');
-            qtyInput.max = stock;
-            qtyInput.value = 1;
-
-            document.getElementById('requestConsumableModal').classList.remove('hidden');
-            document.body.classList.add('overflow-hidden');
-        }
-
-        function closeRequestConsumableModal() {
-            document.getElementById('requestConsumableModal').classList.add('hidden');
-            document.body.classList.remove('overflow-hidden');
-        }
-
         function openRejectConsumableModal(requestId, itemName, userName) {
             const form = document.getElementById('rejectConsumableForm');
             form.action = `/consumables/requests/${requestId}/reject`;
@@ -569,7 +459,6 @@
         // Tutup modal jika tombol Escape ditekan
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
-                closeRequestConsumableModal();
                 closeRejectConsumableModal();
             }
         });
