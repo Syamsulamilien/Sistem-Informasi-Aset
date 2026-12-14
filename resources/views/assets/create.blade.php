@@ -325,9 +325,9 @@
                         return trimmed !== '' ? trimmed : 'Lainnya';
                     }
                 }">
-                    <label for="sumber_dana_select" class="block text-sm font-medium text-gray-700 mb-2">Sumber Dana</label>
+                    <label for="sumber_dana_select" class="block text-sm font-medium text-gray-700 mb-2">Sumber Dana <span class="text-red-500">*</span></label>
                     <input type="hidden" name="sumber_dana" :value="finalValue">
-                    <select id="sumber_dana_select" x-model="selected" class="w-full px-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 {{ $errors->has('sumber_dana') ? 'border-red-500' : 'border-gray-300' }} border">
+                    <select id="sumber_dana_select" x-model="selected" required class="w-full px-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 {{ $errors->has('sumber_dana') ? 'border-red-500' : 'border-gray-300' }} border">
                         <option value="">Pilih Sumber Dana</option>
                         <option value="Dana Sekolah">Dana Sekolah</option>
                         <option value="Dana BOS">Dana BOS</option>

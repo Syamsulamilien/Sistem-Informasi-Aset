@@ -114,7 +114,7 @@ class AssetController extends Controller
             }
         ],
         'price' => 'nullable|numeric|min:0',
-        'sumber_dana' => 'nullable|string|max:255',
+        'sumber_dana' => 'required|string|max:255',
         'condition' => 'required|in:Baik,Rusak Ringan,Rusak Berat',
         'status' => 'required|in:Aktif,Nonaktif',
         'location_id' => 'required|exists:locations,id',
@@ -134,6 +134,8 @@ class AssetController extends Controller
         'technician_type' => 'nullable|in:existing,manual',
         'maintenance_technician_id' => 'nullable|exists:users,id',
         'maintenance_technician_name' => 'nullable|string|max:255',
+    ], [
+        'sumber_dana.required' => 'Sumber dana wajib dipilih atau diisi.',
     ]);
 
     $validated['purchase_year'] = (int) $validated['purchase_year'];
@@ -299,7 +301,7 @@ private function createMaintenanceSchedules(Asset $asset, Request $request)
                 }
             ],
             'price' => 'nullable|numeric|min:0',
-            'sumber_dana' => 'nullable|string|max:255',
+            'sumber_dana' => 'required|string|max:255',
             'condition' => 'required|in:Baik,Rusak Ringan,Rusak Berat',
             'status' => 'required|in:Aktif,Nonaktif',
             'location_id' => 'required|exists:locations,id',
@@ -311,6 +313,8 @@ private function createMaintenanceSchedules(Asset $asset, Request $request)
             'photo' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
             'remove_photo' => 'nullable|boolean',
             'invoice_number' => 'nullable|string|max:255',
+        ], [
+            'sumber_dana.required' => 'Sumber dana wajib dipilih atau diisi.',
         ]);
 
         $validated['purchase_year'] = (int) $validated['purchase_year'];
